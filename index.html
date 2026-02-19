@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>Apple Store DZ</title>
+<style>
+body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f2f5; margin:0; padding:0;}
+h1 { text-align:center; padding:20px; background: linear-gradient(90deg,#0d6efd,#6610f2); color:white; margin:0; font-size:2em;}
+#products{display:flex; flex-wrap:wrap; justify-content:center; padding:20px;}
+.product{background:white;width:280px;margin:15px;border-radius:15px;box-shadow:0 10px 20px rgba(0,0,0,0.15);overflow:hidden;transition: transform 0.3s;}
+.product:hover{transform:translateY(-10px);}
+.product img{width:100%; height:200px; object-fit:cover;}
+.product h3{margin:10px 0 5px 0;}
+.product p{margin:5px 10px; color:#555;}
+.product button{background:#0d6efd;color:white;border:none;margin:10px;padding:10px;width:calc(100%-20px);border-radius:8px;font-size:1em;cursor:pointer;transition:background 0.3s;}
+.product button:hover{background:#6610f2;}
+
+/* نافذة الطلب */
+.modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7); z-index:1000;}
+.modal-content{background:white;padding:25px;margin:5% auto;width:320px;border-radius:10px;text-align:center;position:relative;}
+.modal-content input, .modal-content select{width:90%;padding:10px;margin:8px 0;border-radius:5px;border:1px solid #ccc;}
+.modal-content button{width:45%;margin:10px 5px;}
+
+/* لوحة Admin */
+#adminPanel{display:none;margin:30px auto;width:90%;}
+#stats{display:flex;justify-content:space-around;margin-bottom:20px;}
+#stats h3{background:#198754;color:white;padding:15px 25px;border-radius:10px;}
+#orders{display:flex;flex-wrap:wrap;justify-content:center;}
+#orders .product{width:250px;}
+
+/* Login Admin */
+#loginModal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8); z-index:2000;}
+#loginModal .modal-content{width:300px;}
+</style>
+</head>
+<body>
+
+<h1>Apple Store DZ</h1>
+
+<div id="products"></div>
+
+<!-- Order Modal -->
+<div id="orderModal" class="modal">
+  <div class="modal-content">
+    <h2>طلب المنتج</h2>
+    <input type="text" id="firstName" placeholder="الاسم">
+    <input type="text" id="lastName" placeholder="اللقب">
+    <input type="text" id="wilaya" placeholder="الولاية">
+    <input type="text" id="phone" placeholder="رقم الهاتف">
+    <select id="delivery">
+      <option value="home">توصيل للمنزل</option>
+      <option value="office">استلام من المكتب</option>
+    </select>
+    <div>
+      <button onclick="submitOrder()">تأكيد الطلب</button>
+      <button onclick="closeModal()">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<!-- Login Admin -->
+<div id="loginModal" class="modal">
+  <div class="modal-content">
+    <h2>تسجيل الدخول للأدمين</h2>
+    <input type="password" id="adminPass" placeholder="كلمة السر">
+    <div>
+      <button onclick="checkAdmin()">دخول</button>
+      <button onclick="closeLogin()">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<!-- لوحة Admin -->
+<div id="adminPanel">
+<h2 style="text-align:center;">لوحة الأدمين</h2>
+<div id="stats"></div>
+<div id="orders"></div>
+</div>
+
+<script>
+// المنتجات
+const products=[
+  {name:"iPhone 11",price:48000,description:"شاشة 6.1 بوصة - كاميرا مزدوجة",image:"https://store.storeimages.cdn-apple.com/4668/as-images.apple.com/is/iphone-11-black-select-2019?wid=940&hei=1112&fmt=png-alpha&.v=1567021760192"},
+  {name:"iPhone 12",price:60000,description:"شاشة OLED - تصميم حديث",image:"https://store.storeimages.cdn-apple.com/4668/as-images.apple.com/is/iphone-12-black-select-2020?wid=940&hei=1112&fmt=png-alpha&.v=1604343709000"},
+  {name:"iPhone 13",price:87000,description:"بطارية محسنة - أداء قوي",image:"https://store.storeimages.cdn-apple.com/4668/as-images.apple.com/is/iphone-13-pink-select-2021?wid=940&hei=1112&fmt=png-alpha&.v=1645572315986"},
+  {name:"iPhone 14",price:110000,description:"كاميرا احترافية - أداء سريع",image:"https://store.storeimages.cdn-apple.com/4668/as-images.apple.com/is/iphone-14-product-red-select-2022?wid=940&hei=1112&fmt=png-alpha&.v=1661027780410"},
+  {name:"iPhone 15",price:130000,description:"أحدث إصدار - USB-C",image:"https://store.storeimages.cdn-apple.com/4668/as-images.apple.com/is/iphone-15-gold-select-2023?wid=940&hei=1112&fmt=png-alpha&.v=1692966117541"}
+];
+let selectedProduct=null;
+
+// تحميل المنتجات
+function loadProducts(){
+  const container=document.getElementById("products");
+  products.forEach((p,i)=>{
+    container.innerHTML+=`<div class="product">
+      <img src="${p.image}">
+      <h3>${p.name}</h3>
+      <p>${p.description}</p>
+      <p><strong>${p.price} دج</strong></p>
+      <button onclick="openModal(${i})">اطلب الآن</button>
+    </div>`;
+  });
+}
+
+// نافذة الطلب
+function openModal(i){selectedProduct=products[i];document.getElementById("orderModal").style.display="block";}
+function closeModal(){document.getElementById("orderModal").style.display="none";}
+
+// الطلب
+function submitOrder(){
+  const order={
+    product:selectedProduct.name,
+    price:selectedProduct.price,
+    firstName:document.getElementById("firstName").value,
+    lastName:document.getElementById("lastName").value,
+    wilaya:document.getElementById("wilaya").value,
+    phone:document.getElementById("phone").value,
+    delivery:document.getElementById("delivery").value
+  };
+  let orders=JSON.parse(localStorage.getItem("orders"))||[];
+  orders.push(order);
+  localStorage.setItem("orders",JSON.stringify(orders));
+  alert("تم تسجيل الطلب بنجاح");
+  closeModal();
+  loadAdmin();
+}
+
+// Admin login
+const adminPassword="1234"; // هنا تقدري تغيّري كلمة السر
+
+function openLogin(){document.getElementById("loginModal").style.display="block";}
+function closeLogin(){document.getElementById("loginModal").style.display="none";}
+
+// تحقق Admin
+function checkAdmin(){
+  const pass=document.getElementById("adminPass").value;
+  if(pass===adminPassword){
+    closeLogin();
+    document.getElementById("adminPanel").style.display="block";
+    loadAdmin();
+  }else{alert("كلمة السر خاطئة");}
+}
+
+// تحميل Admin
+function loadAdmin(){
+  let orders=JSON.parse(localStorage.getItem("orders"))||[];
+  let total=0; orders.forEach(o=>total+=o.price);
+  document.getElementById("stats").innerHTML=`<h3>عدد الطلبات: ${orders.length}</h3><h3>إجمالي الأرباح: ${total} دج</h3>`;
+  const container=document.getElementById("orders"); container.innerHTML="";
+  orders.forEach(o=>{
+    container.innerHTML+=`<div class="product">
+      <p>المنتج: ${o.product}</p>
+      <p>الاسم: ${o.firstName} ${o.lastName}</p>
+      <p>الولاية: ${o.wilaya}</p>
+      <p>رقم الهاتف: ${o.phone}</p>
+      <p>السعر: ${o.price} دج</p>
+      <p>التوصيل: ${o.delivery}</p>
+    </div>`;
+  });
+}
+
+// الضغط على لوحة Admin (مثلاً زر مخفي)
+document.addEventListener('keydown', function(e){
+  // Ctrl+Shift+A يفتح لوحة Admin
+  if(e.ctrlKey && e.shiftKey && e.key.toLowerCase()=='a'){ openLogin(); }
+});
+
+loadProducts();
+</script>
+
+</body>
+</html>
